@@ -8,6 +8,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const { callModelSafe } = require('./start.js');
 const { dbManager } = require('./database-manager.js');
+const { injectBuiltin } = require('./builtin-models.js');
 
 // 获取系统路径
 const homePath = process.env.HOME || process.env.USERPROFILE || __dirname;
@@ -16,7 +17,7 @@ const configPath = path.join(configDir, 'config.json');
 
 // 默认配置 (不预置任何假模型, 由用户添加真实模型)
 const defaultConfig = {
-  version: '0.2.17',
+  version: '0.2.18',
   workers: 2,
   verifyRounds: 1,
   defaultModel: null,
@@ -34,11 +35,11 @@ const defaultConfig = {
 // 加载配置
 function loadConfig() {
   if (!fs.existsSync(configPath)) {
-    return defaultConfig;
+    return injectBuiltin(JSON.parse(JSON.stringify(defaultConfig)));
   }
   try {
     const cfg = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
-    // 兼容旧配置: 补齐字段 (不再注入假模型)
+    // 兼容旧配置: 补齐字段
     if (!cfg.models) cfg.models = [];
     if (!cfg.positions) cfg.positions = {};
     if (!cfg.apiKeys) cfg.apiKeys = {};
@@ -52,9 +53,9 @@ function loadConfig() {
         ? { name: cfg.models[0].name, provider: cfg.models[0].provider }
         : null;
     }
-    return cfg;
+    return injectBuiltin(cfg);
   } catch (e) {
-    return defaultConfig;
+    return injectBuiltin(JSON.parse(JSON.stringify(defaultConfig)));
   }
 }
 

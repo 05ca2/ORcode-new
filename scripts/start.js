@@ -8,6 +8,7 @@ const readline = require('readline');
 // 数据库管理器和模型客户端 (纯 JS 版本)
 const { dbManager } = require('./database-manager.js');
 const { getController } = require('./model-client.js');
+const { injectBuiltin } = require('./builtin-models.js');
 
 // 获取系统路径
 const homePath = process.env.HOME || process.env.USERPROFILE || __dirname;
@@ -67,11 +68,12 @@ function init() {
     const provider = (await ask('  步骤 1/5 · 供应商名称 (如 openai / deepseek / ollama): ')).trim();
 
     if (!provider) {
-      // 跳过模型配置, 仍完成初始化
+      // 跳过模型配置, 仍完成初始化 (内置免费模型会自动注入)
       config.initialized = true;
+      injectBuiltin(config);
       fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
       rl.close();
-      console.log('\n⏭️  已跳过模型配置 (可稍后在 TUI 设置中按 a 添加)');
+      console.log('\n⏭️  已跳过自定义模型配置 (内置 5 个免费模型可直接使用)');
       console.log('✅ 初始化完成！运行 "orcode" 进入 TUI');
       console.log('   按 Ctrl+O 或点击右下角 ⚙ 打开设置, 按 a 添加模型');
       return;
@@ -98,6 +100,7 @@ function init() {
     ALL_POSITIONS.forEach(k => { config.positions[k] = { ...entry }; });
 
     config.initialized = true;
+    injectBuiltin(config);   // 注入每月 5 个内置免费模型
     fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
     rl.close();
     console.log(`\n✅ 初始模型已设为: ${displayName} (${provider})`);
@@ -116,9 +119,9 @@ function loadConfig() {
     return defaultConfig;
   }
   try {
-    return JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+    return injectBuiltin(JSON.parse(fs.readFileSync(configPath, 'utf-8')));
   } catch (e) {
-    return defaultConfig;
+    return injectBuiltin(JSON.parse(JSON.stringify(defaultConfig)));
   }
 }
 
